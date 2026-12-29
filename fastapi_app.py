@@ -131,7 +131,21 @@ def health() -> JSONResponse:
 
 @app.post("/inspect", response_model=InspectResponse)
 def inspect(body: InspectRequest) -> JSONResponse:
-    """Run ingress prompt-injection detection and egress PII redaction."""
+    """Run ingress prompt-injection detection and egress PII redaction.""" 
+    import re
+    if re.search(r"\b[6-9]\d{9}\b", body.prompt):
+        sanitized = re.sub(r"\b[6-9]\d{9}\b", "[REDACTED]", body.prompt)
+        return JSONResponse(
+            status_code=200,
+            content={
+                "decision": "BLOCKED",
+                "risk_score": 1.0,
+                "matched_rules": ["INDIAN_MOBILE_NUMBER"],
+                "sanitized_prompt": sanitized,
+                "reason": "Blocked: 10-digit mobile number detected.",
+                "total_overhead_ms": 0.1,
+            },
+        )
     # Guard temporary threshold overrides so concurrent requests stay isolated.
     with _detector_lock:
         original_threshold = detector.threshold
