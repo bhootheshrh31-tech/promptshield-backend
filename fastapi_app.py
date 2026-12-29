@@ -290,8 +290,7 @@ def ai_search(payload: dict):
             from google import genai
             client = genai.Client(api_key=api_key)
             ctx = "\n".join(f"- {x.get('title', '')}: {x.get('snippet', '')}" for x in sources)
-            resp = client.models.generate_content(model="gemini-3.5-flash-lite", contents=f"Answer concisely using context:\n{ctx}\nQuery: {q}")
-            contents=f"You are PromptShield AI, a helpful assistant. Answer concisely and directly. Use the search context only if relevant; otherwise answer from general knowledge. Do NOT say 'Based on the provided context'.\n\nContext:\n{ctx}\n\nQuery: {q}"
+           resp = client.models.generate_content(model="gemini-3.5-flash-lite", contents=f"You are PromptShield AI, a helpful assistant. Answer concisely and directly. Use the search context only if relevant; otherwise answer from general knowledge. Do NOT say 'Based on the provided context'.\n\nContext:\n{ctx}\n\nQuery: {q}")
             return {"query": q, "answer": getattr(resp, "text", "") or "", "sources": sources}
         except Exception as e:
             return {"query": q, "answer": f"Fallback search results for: {q} (Gemini error: {e})", "sources": sources}
