@@ -280,19 +280,18 @@ def ai_search(payload: dict):
         with DDGS() as ddgs:
             for r in ddgs.text(q, max_results=4):
                 sources.append({'title': r.get('title', ''), 'url': r.get('href', ''), 'snippet': r.get('body', '')})
+ except Exception as e:
+            sources.append({"title": "search_fallback", "url": "", "snippet": str(e)})
+        api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+        if api_key and not api_key.startswith("AIzaSy...") and "ನಿಜವಾದ" not in api_key:
+            try:
+                from google import genai
+                client = genai.Client(api_key=api_key)
+                ctx = "\n".join(f"- {x.get('title', '')}: {x.get('snippet', '')}" for x in sources)
+                resp = client.models.generate_content(model="gemini-3.5-flash-lite", contents=f"You are PromptShield AI, a helpful assistant. Answer concisely and directly. Use the search context only if relevant; otherwise answer from general knowledge. Do NOT say 'Based on the provided context'.\n\nContext:\n{ctx}\n\nQuery: {q}")
+                return {"query": q, "answer": getattr(resp, "text", "") or "", "sources": sources}
+            except Exception as e:
+                return {"query": q, "answer": f"Fallback search results for: {q} (Gemini error: {e})", "sources": sources}
+        return {"query": q, "answer": f"Search results ready for: {q} (set real GEMINI_API_KEY for AI summary)", "sources": sources}
 
-
-    except Exception as e:
-        sources.append({"title": "search_fallback", "url": "", "snippet": str(e)})
-    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    if api_key and not api_key.startswith("AIzaSy...") and "ನಿಜವಾದ" not in api_key:
-        try:
-            from google import genai
-            client = genai.Client(api_key=api_key)
-            ctx = "\n".join(f"- {x.get('title', '')}: {x.get('snippet', '')}" for x in sources)
-           resp = client.models.generate_content(model="gemini-3.5-flash-lite", contents=f"You are PromptShield AI, a helpful assistant. Answer concisely and directly. Use the search context only if relevant; otherwise answer from general knowledge. Do NOT say 'Based on the provided context'.\n\nContext:\n{ctx}\n\nQuery: {q}")
-            return {"query": q, "answer": getattr(resp, "text", "") or "", "sources": sources}
-        except Exception as e:
-            return {"query": q, "answer": f"Fallback search results for: {q} (Gemini error: {e})", "sources": sources}
-    return {"query": q, "answer": f"Search results ready for: {q} (set real GEMINI_API_KEY for AI summary)", "sources": sources}
 
